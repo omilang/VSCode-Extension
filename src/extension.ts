@@ -10,13 +10,14 @@ const MODULE_IMPORTS = [
   { id: 'http', path: 'omi:http', alias: 'http', description: 'HTTP requests and downloads.' },
   { id: 'txt', path: 'omi:txt', alias: 'txt', description: 'Text file read/write operations.' },
   { id: 'string', path: 'omi:string', alias: 'str', description: 'String manipulation utilities.' },
+  { id: 'dict', path: 'omi:dict', alias: 'dict', description: 'Dictionary helpers for lookup, mutation, keys, and values.' },
   { id: 'regex', path: 'omi:regex', alias: 'rx', description: 'Regular expression matching and replacement.' },
   { id: 'color', path: 'omi:color', alias: 'color', description: 'ANSI color/style helpers and terminal color controls.' },
   { id: 'python', path: 'omi:python', alias: 'py', description: 'Python interop bridge: import modules, call members, and eval code.' },
   { id: 'log', path: 'omi:log', alias: 'log', description: 'Structured logging utilities and file logging.' },
 ];
 
-const USE_FLAGS_COMMON = ['notypes', 'eval', 'debug', 'noecho', 'noasync', 'module', 'json', 'fix', 'failfast', 'level', 'rules', 'config'];
+const USE_FLAGS_COMMON = ['notypes', 'eval', 'debug', 'noecho', 'noasync', 'module', 'json', 'fix', 'failfast', 'level', 'rules', 'config', 'nolint'];
 const USE_FLAGS_TEST = [...USE_FLAGS_COMMON, 'save'];
 const USE_LEVEL_VALUES = ['error', 'warning', 'style', 'security'];
 
@@ -108,6 +109,62 @@ const GLOBAL_ITEMS = [
     documentation: 'Extends one array with another.',
     signature: 'extend(list<array>, other<array>)',
     parameters: ['list<array>', 'other<array>'],
+  },
+  {
+    label: 'insert',
+    insertText: 'insert(${1:list}, ${2:index}, ${3:value})',
+    detail: 'Built-in function',
+    documentation: 'Inserts a value into an array at the given index.',
+    signature: 'insert(list<array>, index<int>, value<every>)',
+    parameters: ['list<array>', 'index<int>', 'value<every>'],
+  },
+  {
+    label: 'remove',
+    insertText: 'remove(${1:list}, ${2:value})',
+    detail: 'Built-in function',
+    documentation: 'Removes the first matching value from an array and returns whether anything was removed.',
+    signature: 'remove(list<array>, value<every>)',
+    parameters: ['list<array>', 'value<every>'],
+  },
+  {
+    label: 'contains',
+    insertText: 'contains(${1:list}, ${2:value})',
+    detail: 'Built-in function',
+    documentation: 'Returns true if an array contains a value.',
+    signature: 'contains(list<array>, value<every>)',
+    parameters: ['list<array>', 'value<every>'],
+  },
+  {
+    label: 'index_of',
+    insertText: 'index_of(${1:list}, ${2:value})',
+    detail: 'Built-in function',
+    documentation: 'Returns the index of the first matching array value, or -1.',
+    signature: 'index_of(list<array>, value<every>)',
+    parameters: ['list<array>', 'value<every>'],
+  },
+  {
+    label: 'slice',
+    insertText: 'slice(${1:list}, ${2:start}, ${3:end})',
+    detail: 'Built-in function',
+    documentation: 'Returns a new array containing items from start to end.',
+    signature: 'slice(list<array>, start<int>, end<int>)',
+    parameters: ['list<array>', 'start<int>', 'end<int>'],
+  },
+  {
+    label: 'reverse',
+    insertText: 'reverse(${1:list})',
+    detail: 'Built-in function',
+    documentation: 'Reverses an array in place.',
+    signature: 'reverse(list<array>)',
+    parameters: ['list<array>'],
+  },
+  {
+    label: 'sort',
+    insertText: 'sort(${1:list})',
+    detail: 'Built-in function',
+    documentation: 'Sorts an array of comparable same-type values in place.',
+    signature: 'sort(list<array>)',
+    parameters: ['list<array>'],
   },
   {
     label: 'clear',
@@ -343,6 +400,14 @@ const MODULE_MEMBERS = {
     { label: 'pad_right', insertText: 'pad_right(${1:str}, ${2:length})', signature: 'pad_right(str<string>, length<int>, [char<string>])', documentation: 'Left-justifies string in a field of given length. char is optional (default: space).' },
     { label: 'reverse', insertText: 'reverse(${1:str})', signature: 'reverse(str<string>)', documentation: 'Reverses the string.' },
   ],
+  dict: [
+    { label: 'has', insertText: 'has(${1:dict}, ${2:key})', signature: 'has(dict<dict>, key<string>)', documentation: 'Returns true if the dictionary contains the key.' },
+    { label: 'get', insertText: 'get(${1:dict}, ${2:key}, ${3:default})', signature: 'get(dict<dict>, key<string>, [default<every>])', documentation: 'Returns a key value, or default/null when missing.' },
+    { label: 'set', insertText: 'set(${1:dict}, ${2:key}, ${3:value})', signature: 'set(dict<dict>, key<string>, value<every>)', documentation: 'Sets a key value and returns the dictionary.' },
+    { label: 'delete', insertText: 'delete(${1:dict}, ${2:key})', signature: 'delete(dict<dict>, key<string>)', documentation: 'Deletes a key and returns whether it existed.' },
+    { label: 'keys', insertText: 'keys(${1:dict})', signature: 'keys(dict<dict>)', documentation: 'Returns dictionary keys as an array of strings.' },
+    { label: 'values', insertText: 'values(${1:dict})', signature: 'values(dict<dict>)', documentation: 'Returns dictionary values as an array.' },
+  ],
   regex: [
     { label: 'test', insertText: 'test(${1:str}, ${2:pattern})', signature: 'test(str<string>, pattern<string>)', documentation: 'Returns true if the pattern matches anywhere in str.' },
     { label: 'match', insertText: 'match(${1:str}, ${2:pattern})', signature: 'match(str<string>, pattern<string>)', documentation: 'Returns the first match as a string, or null.' },
@@ -424,6 +489,7 @@ const KEYWORDS = [
   'const',
   'and',
   'or',
+  'in',
   'is',
   'isnt',
   'if',
@@ -431,6 +497,7 @@ const KEYWORDS = [
   'else',
   'try',
   'catch',
+  'throw',
   'final',
   'match',
   'case',
@@ -469,13 +536,14 @@ const KEYWORD_SNIPPETS = [
   { label: 'async group (snippet)', snippet: 'async ${1:groupName}(timeout: ${2:0.25}):\n  $0\nend', detail: 'Omi async group snippet', documentation: 'Creates an async group with an optional timeout.' },
   { label: 'try/catch (snippet)', snippet: 'try:\n  ${1:// code}\ncatch ${2:err}:\n  ${3:// handle}\nend', detail: 'Omi try/catch snippet', documentation: 'Creates a try/catch block.' },
   { label: 'try/catch/final (snippet)', snippet: 'try:\n  ${1:// code}\ncatch ${2:err}:\n  ${3:// handle}\nfinal:\n  $0\nend', detail: 'Omi try/catch/final snippet', documentation: 'Creates a try/catch/final block.' },
+  { label: 'throw (snippet)', snippet: 'throw ${1:"message"}', detail: 'Omi throw snippet', documentation: 'Raises a runtime error with a custom message.' },
   { label: 'match (snippet)', snippet: 'match ${1:value}:\n  case ${2:_}:\n    $0\nend', detail: 'Omi match snippet', documentation: 'Creates a match/case block.' },
   { label: 'case (snippet)', snippet: 'case ${1:pattern}:\n  $0', detail: 'Omi case snippet', documentation: 'Creates a case branch.' },
 ];
 
 const DIRECTIVE_SNIPPETS = [
   { label: '@import', snippet: '@import "${1:path}" as ${2:alias}', detail: 'Omi directive snippet', documentation: 'Imports a module. Fill in the full path and alias manually.' },
-  { label: '@use', snippet: '@use ${1|notypes,eval,debug,noecho,noasync,module,json,fix,failfast,level,rules,config|}', detail: 'Omi directive snippet', documentation: 'Enables a language/runtime flag.' },
+  { label: '@use', snippet: '@use ${1|notypes,eval,debug,noecho,noasync,module,json,fix,failfast,level,rules,config,nolint|}', detail: 'Omi directive snippet', documentation: 'Enables a language/runtime flag.' },
   { label: '@set', snippet: '@set ${1:NAME} as ${2:value}', detail: 'Omi directive snippet', documentation: 'Creates an alias or constant.' },
 ];
 
