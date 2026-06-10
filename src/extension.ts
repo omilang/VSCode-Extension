@@ -56,11 +56,11 @@ const GLOBAL_ITEMS = [
   },
   {
     label: 'input',
-    insertText: 'input()',
+    insertText: 'input(${1:""})',
     detail: 'Built-in function',
-    documentation: 'Reads user input as a string.',
-    signature: 'input()',
-    parameters: [],
+    documentation: 'Reads user input as a string. The optional prompt defaults to `">>> "`.',
+    signature: 'input([prompt<string>])',
+    parameters: ['[prompt<string>]'],
   },
   {
     label: 'cancel',
@@ -304,6 +304,8 @@ const MODULE_MEMBERS = {
     { label: 'platform', insertText: 'platform', signature: 'platform<string>', documentation: 'Constant with the OS name.', kind: vscode.CompletionItemKind.Constant },
     { label: 'username', insertText: 'username', signature: 'username<string>', documentation: 'Constant with the current username.', kind: vscode.CompletionItemKind.Constant },
     { label: 'cwd', insertText: 'cwd()', signature: 'cwd()', documentation: 'Returns the current working directory.' },
+    { label: 'args', insertText: 'args()', signature: 'args()', documentation: 'Returns script launch arguments, excluding the script file name.' },
+    { label: 'argv', insertText: 'argv()', signature: 'argv()', documentation: 'Returns the script file name followed by launch arguments.' },
     { label: 'exit', insertText: 'exit(${1:0})', signature: 'exit([code<int>])', documentation: 'Exits the script. `code` is optional and defaults to `0`.' },
   ],
   files: [
@@ -524,6 +526,9 @@ const KEYWORDS = [
 const KEYWORD_SNIPPETS = [
   { label: 'var (snippet)', snippet: 'var<${1:int}> ${2:name} = ${3:value}', detail: 'Omi variable snippet', documentation: 'Creates a typed variable declaration.' },
   { label: 'const (snippet)', snippet: 'const<${1:int}> ${2:NAME} = ${3:value}', detail: 'Omi constant snippet', documentation: 'Creates a typed constant declaration.' },
+  { label: 'compound assignment (snippet)', snippet: '${1:name} ${2|+=,-=,*=,/=,%=|} ${3:value}', detail: 'Omi assignment snippet', documentation: 'Updates a variable or subscript target with an arithmetic compound assignment.' },
+  { label: 'subscript assignment (snippet)', snippet: '${1:target}[${2:index}] = ${3:value}', detail: 'Omi assignment snippet', documentation: 'Assigns an array element or dictionary key.' },
+  { label: 'slice (snippet)', snippet: '${1:value}[${2:start}:${3:end}]', detail: 'Omi slice snippet', documentation: 'Creates a list or string slice.' },
   { label: 'type (snippet)', snippet: 'type ${1:Name} = ${2:int | string}', detail: 'Omi type alias snippet', documentation: 'Creates a type alias.' },
   { label: 'enum (snippet)', snippet: 'enum ${1:Name} = {\n  ${2:Variant},\n  ${3:Another(${4:T})}\n}', detail: 'Omi enum snippet', documentation: 'Creates an enum/tagged union.' },
   { label: 'trait (snippet)', snippet: 'trait ${1:Name} = {\n  func<${2:void}> ${3:method}()\n}', detail: 'Omi trait snippet', documentation: 'Creates a trait definition.' },

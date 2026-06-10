@@ -23,6 +23,11 @@
     "comments": {
       "patterns": [
         {
+          "name": "comment.block.omi",
+          "begin": "/\\{",
+          "end": "\\}/"
+        },
+        {
           "name": "comment.line.double-slash.omi",
           "match": "//.*$"
         }
@@ -238,11 +243,11 @@
         },
         {
           "name": "keyword.operator.assignment.omi",
-          "match": "(?<![=!<>])=(?!=)"
+          "match": "\\+=|-=|\\*=|/=|%=|(?<![=!<>])=(?!=)"
         },
         {
           "name": "keyword.operator.arithmetic.omi",
-          "match": "\\+|-|\\*|/|\\^"
+          "match": "\\+|-|\\*|/|%|\\^"
         },
         {
           "name": "keyword.operator.nullable.omi",
