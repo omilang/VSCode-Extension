@@ -23,6 +23,11 @@
     "comments": {
       "patterns": [
         {
+          "name": "comment.block.omi",
+          "begin": "/\\{",
+          "end": "\\}/"
+        },
+        {
           "name": "comment.line.double-slash.omi",
           "match": "//.*$"
         }
@@ -151,7 +156,7 @@
       "patterns": [
         {
           "name": "keyword.control.omi",
-          "match": "\\b(if|elif|else|try|catch|final|match|case|for|to|step|while|async|defer|end|return|continue|break|suite|test|skip|before|after|before_each|after_each|expect)\\b"
+          "match": "\\b(if|elif|else|try|catch|throw|final|match|case|for|to|step|while|async|defer|end|return|continue|break|suite|test|skip|before|after|before_each|after_each|expect)\\b"
         },
         {
           "name": "keyword.declaration.omi",
@@ -159,7 +164,7 @@
         },
         {
           "name": "keyword.operator.logical.omi",
-          "match": "\\b(and|or|is|isnt)\\b"
+          "match": "\\b(and|or|in|is|isnt)\\b"
         },
         {
           "name": "keyword.other.omi",
@@ -238,11 +243,11 @@
         },
         {
           "name": "keyword.operator.assignment.omi",
-          "match": "(?<![=!<>])=(?!=)"
+          "match": "\\+=|-=|\\*=|/=|%=|(?<![=!<>])=(?!=)"
         },
         {
           "name": "keyword.operator.arithmetic.omi",
-          "match": "\\+|-|\\*|/|\\^"
+          "match": "\\+|-|\\*|/|%|\\^"
         },
         {
           "name": "keyword.operator.nullable.omi",
