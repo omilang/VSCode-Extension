@@ -1,8 +1,8 @@
 {
   "name": "omilang",
   "displayName": "Omi",
-  "description": "Syntax highlighting, IntelliSense, and file runners for Omi (.omi, .test.omi), plus .omilint support",
-  "version": "1.6.0",
+  "description": "Syntax highlighting, IntelliSense, and file runners for Omi 2.0.0 (.omi, .test.omi), plus .omilint support",
+  "version": "2.0.0",
   "publisher": "Qualsu",
   "icon": "icons/icon.png",
   "main": "./out/extension.js",

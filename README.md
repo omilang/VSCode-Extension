@@ -2,7 +2,7 @@
 
 # Omi VS Code Extension
 
-Syntax highlighting, file styling, code tips, and signature hints for [Omi Language](https://github.com/OmiLang/Omi)
+Syntax highlighting, file icons, completions, and signature hints for [Omi 2.0.0](https://github.com/OmiLang/Omi).
 
 ## Build from source
 
