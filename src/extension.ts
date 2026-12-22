@@ -17,9 +17,10 @@ const MODULE_IMPORTS = [
   { id: 'log', path: 'omi:log', alias: 'log', description: 'Structured logging utilities and file logging.' },
 ];
 
-const USE_FLAGS_COMMON = ['notypes', 'eval', 'debug', 'noecho', 'noasync', 'module', 'json', 'fix', 'failfast', 'level', 'rules', 'config', 'nolint'];
+const USE_FLAGS_COMMON = ['debug', 'eval', 'json', 'fix', 'failfast', 'level', 'rules', 'config'];
 const USE_FLAGS_TEST = [...USE_FLAGS_COMMON, 'save'];
 const USE_LEVEL_VALUES = ['error', 'warning', 'style', 'security'];
+const OFF_FEATURES = ['types', 'async', 'lint', 'echo'];
 
 const GLOBAL_ITEMS = [
   {
@@ -552,11 +553,12 @@ const KEYWORD_SNIPPETS = [
   { label: 'case (snippet)', snippet: 'case ${1:pattern}\n  $0', detail: 'Omi case snippet', documentation: 'Creates a case branch.' },
 ];
 
-const DIRECTIVE_SNIPPETS = [
-  { label: '@import', snippet: '@import "${1:path}" as ${2:alias}', detail: 'Omi directive snippet', documentation: 'Imports a module. Fill in the full path and alias manually.' },
-  { label: '@use', snippet: '@use ${1|notypes,eval,debug,noecho,noasync,module,json,fix,failfast,level,rules,config,nolint|}', detail: 'Omi directive snippet', documentation: 'Enables a language/runtime flag.' },
-  { label: '@set', snippet: '@set ${1:NAME} as ${2:value}', detail: 'Omi directive snippet', documentation: 'Creates an alias or constant.' },
-];
+const DIRECTIVES = {
+  import: 'Imports a module under an alias.',
+  use: 'Enables or configures an Omi option.',
+  off: 'Disables an Omi feature.',
+  set: 'Defines a substitution or a module member alias.',
+};
 
 const TEST_SNIPPETS = [
   { label: 'suite', snippet: 'suite "${1:name}"\n  $0\nend', detail: 'Omi test snippet', documentation: 'Creates a test suite.' },
@@ -623,30 +625,18 @@ function createKeywordCompletion(keyword) {
   return item;
 }
 
-function createAtReplacementRange(document, position) {
-  const linePrefix = document.lineAt(position).text.slice(0, position.character);
-  const atIndex = linePrefix.lastIndexOf('@');
-  if (atIndex < 0) {
-    return undefined;
-  }
-
-  return new vscode.Range(
-    new vscode.Position(position.line, atIndex),
-    position
-  );
-}
-
-function applyAtReplacementRange(items, document, position) {
-  const range = createAtReplacementRange(document, position);
-  if (!range) {
-    return items;
-  }
-
-  return items.map((item) => {
-    const copy = new vscode.CompletionItem(item.label, item.kind);
-    Object.assign(copy, item);
-    copy.range = range;
-    return copy;
+function getDirectiveCompletions(position: vscode.Position, prefix: string, suffix: string) {
+  const start = position.translate(0, -prefix.length);
+  const end = position.translate(0, suffix.length);
+  return Object.entries(DIRECTIVES).map(([keyword, documentation]) => {
+    const item = createKeywordCompletion(keyword);
+    item.detail = 'Omi directive';
+    item.documentation = documentation;
+    item.range = {
+      inserting: new vscode.Range(start, position),
+      replacing: new vscode.Range(start, end),
+    };
+    return item;
   });
 }
 
@@ -658,10 +648,6 @@ const GENERAL_COMPLETIONS = [
   new vscode.CompletionItem('false', vscode.CompletionItemKind.Keyword),
   new vscode.CompletionItem('null', vscode.CompletionItemKind.Keyword),
 ];
-
-const DIRECTIVE_COMPLETIONS = DIRECTIVE_SNIPPETS.map((entry) =>
-  createSnippetCompletion(entry.label, entry.snippet, entry.detail, entry.documentation)
-);
 
 // OmiLint config completions
 const OMILINT_CONFIG_KEYS = [
@@ -813,20 +799,10 @@ const USE_LEVEL_COMPLETIONS = USE_LEVEL_VALUES.map((value) => {
   return item;
 });
 
-function getUseFlagCompletions(isTestLanguage) {
-  const flags = isTestLanguage ? USE_FLAGS_TEST : USE_FLAGS_COMMON;
-  return flags.map((flag) => {
-    const item = new vscode.CompletionItem(flag, vscode.CompletionItemKind.EnumMember);
-    item.insertText = flag;
-    item.detail = 'Omi @use flag';
-    return item;
-  });
-}
-
 function getAliasMap(document) {
   const text = document.getText();
   const map = new Map();
-  const regex = /@import\s+["']omi:([a-z]+)["']\s+as\s+([A-Za-z_][A-Za-z0-9_]*)/g;
+  const regex = /(?:^|;)\s*@\s*import\s+"omi:([a-z]+)"\s+as\s+([A-Za-z_][A-Za-z0-9_]*)/gm;
   let match;
   while ((match = regex.exec(text)) !== null) {
     map.set(match[2], match[1]);
@@ -950,12 +926,30 @@ function getSignatureEntry(callee, document) {
   return GLOBAL_ITEMS.find((entry) => entry.label === callee) || null;
 }
 
-function provideCompletionItems(document, position, token, context) {
-  const linePrefix = document.lineAt(position).text.slice(0, position.character);
+function provideCompletionItems(
+  document: vscode.TextDocument,
+  position: vscode.Position,
+  _token: vscode.CancellationToken,
+  context: vscode.CompletionContext
+) {
+  const line = document.lineAt(position).text;
+  const linePrefix = line.slice(0, position.character);
   const isTestLanguage = document.languageId === 'omi-test';
+  const directive = /(?:^|;)\s*@\s*([A-Za-z_]\w*|)$/u.exec(linePrefix);
 
-  if (/(^|\s)@[A-Za-z_]*$/u.test(linePrefix)) {
-    return applyAtReplacementRange(DIRECTIVE_COMPLETIONS, document, position);
+  if (directive) {
+    const suffix = /^\w*/u.exec(line.slice(position.character))[0];
+    return getDirectiveCompletions(position, directive[1], suffix);
+  }
+
+  if (/(?:^|;)\s*@\s*off\s+[A-Za-z_]*$/u.test(linePrefix)) {
+    return OFF_FEATURES.map((feature) => createEnumCompletion(feature, 'Omi @off feature'));
+  }
+
+  if (/(?:^|;)\s*@\s*import\s+$/u.test(linePrefix)) {
+    return MODULE_IMPORTS.map((entry) => createSnippetCompletion(
+      entry.path, `"${entry.path}" as \${1:${entry.alias}}`, 'Omi standard library', entry.description
+    ));
   }
 
   if (/@use\s+(level|rules|config|save)\s+$/u.test(linePrefix)) {
@@ -993,10 +987,11 @@ function provideCompletionItems(document, position, token, context) {
   }
 
   if (/@use\s+[A-Za-z_]*$/u.test(linePrefix)) {
-    return getUseFlagCompletions(isTestLanguage);
+    const flags = isTestLanguage ? USE_FLAGS_TEST : USE_FLAGS_COMMON;
+    return flags.map((flag) => createEnumCompletion(flag, 'Omi @use option'));
   }
 
-  if (/@import\s*$/u.test(linePrefix) || /@import\s+["'][^"']*$/u.test(linePrefix)) {
+  if (context.triggerCharacter === ' ' || /@\s*import\s+"[^"]*$/u.test(linePrefix)) {
     return [];
   }
 
@@ -1056,7 +1051,8 @@ export function activate(context: vscode.ExtensionContext) {
       provideCompletionItems,
     },
     '.',
-    '@'
+    '@',
+    ' '
   );
 
   const testCompletionProvider = vscode.languages.registerCompletionItemProvider(
@@ -1065,7 +1061,8 @@ export function activate(context: vscode.ExtensionContext) {
       provideCompletionItems,
     },
     '.',
-    '@'
+    '@',
+    ' '
   );
 
   const configCompletionProvider = vscode.languages.registerCompletionItemProvider(
