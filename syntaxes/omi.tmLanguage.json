@@ -5,10 +5,10 @@
   "patterns": [
     { "include": "#comments" },
     { "include": "#directives" },
-    { "include": "#keywords" },
-    { "include": "#type-annotation" },
-    { "include": "#type-keywords" },
     { "include": "#function-definition" },
+    { "include": "#variable-annotation" },
+    { "include": "#type-alias" },
+    { "include": "#keywords" },
     { "include": "#function-call" },
     { "include": "#module-function-call" },
     { "include": "#module-access" },
@@ -78,34 +78,174 @@
         }
       ]
     },
-    "type-annotation": {
+    "types": {
       "patterns": [
         {
-          "comment": "Typed array annotations: [int], [int | bool], [string?]",
-          "match": "\\[([a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)?\\??(?:\\s*\\|\\s*[a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)?\\??)*)\\]",
-          "captures": {
-            "1": { "name": "entity.name.type.omi" }
-          }
+          "begin": "\\[",
+          "end": "\\]",
+          "name": "meta.type.array.omi",
+          "patterns": [
+            { "include": "#types" }
+          ]
         },
         {
-          "comment": "Type annotations: <int?>, <string | bool>, <every>, <int | null>, etc. — ? is part of the type",
-          "match": "<([a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)?\\??(?:\\s*\\|\\s*(?:[a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)?\\??|\"[^\"]*\"))*)>",
-          "captures": {
-            "1": { "name": "entity.name.type.omi" }
-          }
-        }
+          "begin": "<",
+          "end": ">",
+          "name": "meta.type.arguments.omi",
+          "patterns": [
+            { "include": "#types" }
+          ]
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "name": "meta.type.dictionary.omi",
+          "patterns": [
+            {
+              "match": "([A-Za-z_][A-Za-z0-9_]*)\\s*(:)",
+              "captures": {
+                "1": { "name": "variable.other.property.omi" },
+                "2": { "name": "punctuation.separator.type.omi" }
+              }
+            },
+            { "include": "#types" }
+          ]
+        },
+        {
+          "match": "\\b(int|float|string|bool|array|dict|func|call|future|file_handle|httpresponse|void|null|every|pylib)\\b",
+          "name": "storage.type.omi"
+        },
+        {
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*\\b",
+          "name": "entity.name.type.omi"
+        },
+        {
+          "match": "[?|,]",
+          "name": "keyword.operator.type.omi"
+        },
+        { "include": "#strings" },
+        { "include": "#comments" },
+        { "include": "#numbers" }
+      ]
+    },
+    "variable-annotation": {
+      "begin": "\\b(var|const)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)\\s*(:)",
+      "beginCaptures": {
+        "1": { "name": "keyword.declaration.omi" },
+        "2": { "name": "variable.other.definition.omi" },
+        "3": { "name": "punctuation.separator.type.omi" }
+      },
+      "end": "(?==|;|//|$)",
+      "name": "meta.declaration.variable.omi",
+      "patterns": [
+        { "include": "#types" }
+      ]
+    },
+    "type-alias": {
+      "begin": "\\b(type)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)\\s*(=)",
+      "beginCaptures": {
+        "1": { "name": "keyword.declaration.omi" },
+        "2": { "name": "entity.name.type.omi" },
+        "3": { "name": "keyword.operator.assignment.omi" }
+      },
+      "end": "(?=;|//|$)",
+      "name": "meta.declaration.type.omi",
+      "patterns": [
+        { "include": "#types" }
       ]
     },
     "function-definition": {
+      "begin": "\\b(?:(async)[ \\t]+)?(func)\\b(?=\\s*(?:<|\\(|[A-Za-z_]))",
+      "beginCaptures": {
+        "1": { "name": "keyword.control.omi" },
+        "2": { "name": "keyword.declaration.function.omi" }
+      },
+      "end": "(?=->|;|//|$)",
+      "name": "meta.function.omi",
       "patterns": [
         {
-          "comment": "func<type> name or async func<type> name",
-          "match": "\\b(?:((async)\\s+))?(func)(?:<[^>]*>)?\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
-          "captures": {
-            "2": { "name": "keyword.control.omi" },
-            "3": { "name": "keyword.declaration.function.omi" },
-            "4": { "name": "entity.name.function.omi" }
-          }
+          "begin": "<",
+          "end": ">",
+          "name": "meta.type.parameters.omi",
+          "patterns": [
+            { "include": "#types" }
+          ]
+        },
+        {
+          "match": "[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()",
+          "name": "entity.name.function.omi"
+        },
+        {
+          "begin": "\\(",
+          "end": "\\)",
+          "name": "meta.function.parameters.omi",
+          "patterns": [
+            {
+              "begin": "([A-Za-z_][A-Za-z0-9_]*)\\s*(:)",
+              "beginCaptures": {
+                "1": { "name": "variable.parameter.omi" },
+                "2": { "name": "punctuation.separator.type.omi" }
+              },
+              "end": "(?=[=,)])",
+              "patterns": [
+                { "include": "#types" }
+              ]
+            },
+            {
+              "begin": "=",
+              "end": "(?=[,)])",
+              "beginCaptures": {
+                "0": { "name": "keyword.operator.assignment.omi" }
+              },
+              "patterns": [
+                { "include": "#expression-group" },
+                { "include": "source.omi" }
+              ]
+            },
+            {
+              "match": "[A-Za-z_][A-Za-z0-9_]*",
+              "name": "variable.parameter.omi"
+            },
+            { "include": "#comments" }
+          ]
+        },
+        {
+          "begin": ":(?=\\s*(?:[A-Za-z_\\[\"]))",
+          "end": "(?=->|[:,);=]|//|$)",
+          "beginCaptures": {
+            "0": { "name": "punctuation.separator.type.omi" }
+          },
+          "patterns": [
+            { "include": "#types" }
+          ]
+        }
+      ]
+    },
+    "expression-group": {
+      "patterns": [
+        {
+          "begin": "\\(",
+          "end": "\\)",
+          "patterns": [
+            { "include": "#expression-group" },
+            { "include": "source.omi" }
+          ]
+        },
+        {
+          "begin": "\\[",
+          "end": "\\]",
+          "patterns": [
+            { "include": "#expression-group" },
+            { "include": "source.omi" }
+          ]
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            { "include": "#expression-group" },
+            { "include": "source.omi" }
+          ]
         }
       ]
     },
@@ -142,15 +282,6 @@
         }
       ]
     },
-    "type-keywords": {
-      "patterns": [
-        {
-          "comment": "Built-in type names used outside angle brackets (e.g. in type aliases, annotations)",
-          "name": "storage.type.omi",
-          "match": "\\b(int|float|number|string|bool|array|dict|func|call|future|file_handle|void|null|every|pylib)\\b"
-        }
-      ]
-    },
     "keywords": {
       "patterns": [
         {
@@ -159,7 +290,7 @@
         },
         {
           "name": "keyword.declaration.omi",
-          "match": "\\b(var|const|async|func|type|enum|trait)\\b"
+          "match": "\\b(var|const|func|type|enum|trait)\\b"
         },
         {
           "name": "keyword.operator.logical.omi",
@@ -238,7 +369,7 @@
         },
         {
           "name": "keyword.operator.arithmetic.omi",
-          "match": "\\+|-|\\*|/|%|\\^"
+          "match": "\\+\\+|--|\\+|-|\\*|/|%|\\^|!"
         },
         {
           "name": "keyword.operator.nullable.omi",
