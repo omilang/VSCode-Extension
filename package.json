@@ -10,11 +10,12 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "vscode:prepublish": "npm run compile",
-    "build:vsix": "npm run compile && npx @vscode/vsce package --allow-missing-repository"
+    "build:vsix": "vsce package --no-dependencies --allow-missing-repository"
   },
   "devDependencies": {
     "@types/node": "^20.17.57",
     "@types/vscode": "^1.60.0",
+    "@vscode/vsce": "3.9.2",
     "typescript": "^5.8.3"
   },
   "engines": {

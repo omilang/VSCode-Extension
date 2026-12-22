@@ -1,0 +1,102 @@
+name: Build Omi VS Code Extension
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Build and verify the VSIX
+        id: package
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Expected a version in X.Y.Z format in package.json' >&2
+            exit 1
+          fi
+          vsix="$RUNNER_TEMP/omilang-$version.vsix"
+          npm run build:vsix -- --out "$vsix"
+          unzip -tq "$vsix"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: omilang-vsix
+          path: ${{ runner.temp }}/omilang-${{ steps.package.outputs.version }}.vsix
+          if-no-files-found: error
+          overwrite: true
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: omilang-vsix-draft-${{ needs.build.outputs.version }}
+      queue: max
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: omilang-vsix
+          path: dist
+      - name: Update release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -o pipefail
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+            jq -cs --arg version "$VERSION" '[.[][] | select(.tag_name == $version)]')
+          if jq -e 'any(.[]; .draft == false)' <<< "$releases" > /dev/null; then
+            echo "Release $VERSION is already published"
+            exit 0
+          fi
+          if [[ $(jq 'length' <<< "$releases") -gt 1 ]]; then
+            echo "Multiple drafts exist for $VERSION" >&2
+            exit 1
+          fi
+
+          tag_exists=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$VERSION" |
+            jq -r --arg ref "refs/tags/$VERSION" 'any(.[]; .ref == $ref)')
+          if [[ "$tag_exists" == true ]]; then
+            echo "Release tag $VERSION already exists"
+            exit 0
+          fi
+
+          asset="dist/omilang-$VERSION.vsix#$GITHUB_SHA"
+          draft_id=$(jq -r '.[0].id // empty' <<< "$releases")
+          if [[ -z "$draft_id" ]]; then
+            gh release create "$VERSION" "$asset" --draft --target "$GITHUB_SHA" --title "$VERSION" --notes ''
+            exit 0
+          fi
+
+          target=$(jq -r '.[0].target_commitish' <<< "$releases")
+          status=$(gh api "repos/$GH_REPO/compare/$target...$GITHUB_SHA" --jq '.status')
+          case "$status" in
+            behind) exit 0 ;;
+            ahead|identical) ;;
+            *) echo "Cannot advance draft from $target to $GITHUB_SHA ($status)" >&2; exit 1 ;;
+          esac
+
+          is_draft=$(gh api "repos/$GH_REPO/releases/$draft_id" --jq '.draft')
+          if [[ "$is_draft" != true ]]; then
+            exit 0
+          fi
+          gh release upload "$VERSION" "$asset" --clobber
+          gh release edit "$VERSION" --target "$GITHUB_SHA"
