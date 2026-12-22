@@ -1,7 +1,7 @@
 {
   "name": "omilang",
   "displayName": "Omi",
-  "description": "Syntax highlighting, file icons, autocomplete, and signature hints for the Omi programming language (.omi, .test.omi) and config files (.omilint)",
+  "description": "Syntax highlighting, IntelliSense, and file runners for Omi (.omi, .test.omi), plus .omilint support",
   "version": "1.6.0",
   "publisher": "Qualsu",
   "icon": "icons/icon.png",
@@ -23,13 +23,56 @@
   "activationEvents": [
     "onLanguage:omi",
     "onLanguage:omi-test",
-    "onLanguage:omi-config"
+    "onLanguage:omi-config",
+    "onCommand:omi.runFile",
+    "onCommand:omi.testFile"
   ],
   "categories": [
     "Programming Languages",
     "Linters"
   ],
   "contributes": {
+    "commands": [
+      {
+        "command": "omi.runFile",
+        "title": "Run Omi File",
+        "category": "Omi",
+        "icon": "$(play)",
+        "enablement": "resourceScheme == file && resourceLangId == omi"
+      },
+      {
+        "command": "omi.testFile",
+        "title": "Run Omi Tests",
+        "category": "Omi",
+        "icon": "$(play)",
+        "enablement": "resourceScheme == file && resourceLangId == omi-test"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "omi.runFile",
+          "when": "resourceScheme == file && resourceLangId == omi",
+          "group": "navigation"
+        },
+        {
+          "command": "omi.testFile",
+          "when": "resourceScheme == file && resourceLangId == omi-test",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Omi",
+      "properties": {
+        "omi.executablePath": {
+          "type": "string",
+          "default": "omi",
+          "scope": "machine",
+          "description": "Path to the Omi 2.0.0 executable. The default runs omi from PATH."
+        }
+      }
+    },
     "languages": [
       {
         "id": "omi",

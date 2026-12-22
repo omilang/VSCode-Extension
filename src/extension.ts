@@ -1,3 +1,4 @@
+import { basename, dirname } from 'path';
 import * as vscode from 'vscode';
 
 const MODULE_IMPORTS = [
@@ -1044,6 +1045,63 @@ function provideSignatureHelp(document, position) {
   return signatureHelp;
 }
 
+function formatTerminalCommand(args: string[], shellPath: string) {
+  const shell = basename(shellPath.replace(/\\/g, '/')).toLowerCase().replace(/\.exe$/, '');
+  const powerShellCommand = () =>
+    `& ${args.map((arg) => `'${arg.replace(/['‘’]/gu, (quote) => quote.repeat(2))}'`).join(' ')}`;
+
+  if (shell === 'powershell' || shell === 'pwsh' || (!shell && process.platform === 'win32')) {
+    return powerShellCommand();
+  }
+  if (shell === 'cmd') {
+    if (args.some((arg) => /[%"!]/u.test(arg))) {
+      const encoded = Buffer.from(powerShellCommand(), 'utf16le').toString('base64');
+      return `powershell.exe -NoProfile -EncodedCommand ${encoded}`;
+    }
+    return args.map((arg) => /^[\w./\\:-]+$/u.test(arg) ? arg : `"${arg}"`).join(' ');
+  }
+  return args.map((arg) => /^[\w./-]+$/u.test(arg) ? arg : `'${arg.replace(/['\\]/g, (char) => `'\\${char}'`)}'`).join(' ');
+}
+
+async function runOmiFile(command: 'run' | 'test', resource?: vscode.Uri) {
+  const uri = resource ?? vscode.window.activeTextEditor?.document.uri;
+  if (!uri || uri.scheme !== 'file') {
+    await vscode.window.showWarningMessage('Open a saved Omi file to run it.');
+    return;
+  }
+
+  const file = uri.fsPath;
+  const filename = basename(file);
+  const isTestFile = filename.toLowerCase().endsWith('.test.omi');
+  if (!filename.toLowerCase().endsWith('.omi') || isTestFile !== (command === 'test')) {
+    await vscode.window.showWarningMessage(
+      command === 'test' ? 'Open a .test.omi file to run tests.' : 'Open an Omi source file to run it.'
+    );
+    return;
+  }
+
+  const document = await vscode.workspace.openTextDocument(uri);
+  if (document.isDirty && !(await document.save())) {
+    await vscode.window.showErrorMessage(`Could not save ${filename}.`);
+    return;
+  }
+
+  const executable = vscode.workspace.getConfiguration('omi', uri)
+    .get<string>('executablePath', 'omi').trim() || 'omi';
+  const args = [executable, command, file];
+  if (args.some((arg) => /[\x00-\x1f\x7f]/u.test(arg))) {
+    await vscode.window.showErrorMessage('Omi cannot send paths containing control characters to the terminal.');
+    return;
+  }
+
+  const terminal = vscode.window.createTerminal({
+    name: `${command === 'test' ? 'Test' : 'Run'} ${filename}`,
+    cwd: vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath ?? dirname(file),
+  });
+  terminal.show();
+  terminal.sendText(formatTerminalCommand(args, vscode.env.shell));
+}
+
 export function activate(context: vscode.ExtensionContext) {
   const completionProvider = vscode.languages.registerCompletionItemProvider(
     { language: 'omi', scheme: 'file' },
@@ -1090,7 +1148,11 @@ export function activate(context: vscode.ExtensionContext) {
     ','
   );
 
-  context.subscriptions.push(completionProvider, testCompletionProvider, configCompletionProvider, signatureProvider, testSignatureProvider);
+  context.subscriptions.push(
+    completionProvider, testCompletionProvider, configCompletionProvider, signatureProvider, testSignatureProvider,
+    vscode.commands.registerCommand('omi.runFile', (uri?: vscode.Uri) => runOmiFile('run', uri)),
+    vscode.commands.registerCommand('omi.testFile', (uri?: vscode.Uri) => runOmiFile('test', uri)),
+  );
 }
 
 export function deactivate() {}
