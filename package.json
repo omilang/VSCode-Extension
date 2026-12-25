@@ -1,8 +1,8 @@
 {
   "name": "omilang",
   "displayName": "Omi",
-  "description": "Syntax highlighting, file icons, autocomplete, and signature hints for the Omi programming language (.omi, .test.omi) and config files (.omilint)",
-  "version": "1.6.0",
+  "description": "Syntax highlighting, IntelliSense, and file runners for Omi 2.0.0 (.omi, .test.omi), plus .omilint support",
+  "version": "2.0.0",
   "publisher": "Qualsu",
   "icon": "icons/icon.png",
   "main": "./out/extension.js",
@@ -10,11 +10,12 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "vscode:prepublish": "npm run compile",
-    "build:vsix": "npm run compile && npx @vscode/vsce package --allow-missing-repository"
+    "build:vsix": "vsce package --no-dependencies --allow-missing-repository"
   },
   "devDependencies": {
     "@types/node": "^20.17.57",
     "@types/vscode": "^1.60.0",
+    "@vscode/vsce": "3.9.2",
     "typescript": "^5.8.3"
   },
   "engines": {
@@ -23,13 +24,56 @@
   "activationEvents": [
     "onLanguage:omi",
     "onLanguage:omi-test",
-    "onLanguage:omi-config"
+    "onLanguage:omi-config",
+    "onCommand:omi.runFile",
+    "onCommand:omi.testFile"
   ],
   "categories": [
     "Programming Languages",
     "Linters"
   ],
   "contributes": {
+    "commands": [
+      {
+        "command": "omi.runFile",
+        "title": "Run Omi File",
+        "category": "Omi",
+        "icon": "$(play)",
+        "enablement": "resourceScheme == file && resourceLangId == omi"
+      },
+      {
+        "command": "omi.testFile",
+        "title": "Run Omi Tests",
+        "category": "Omi",
+        "icon": "$(play)",
+        "enablement": "resourceScheme == file && resourceLangId == omi-test"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "omi.runFile",
+          "when": "resourceScheme == file && resourceLangId == omi",
+          "group": "navigation"
+        },
+        {
+          "command": "omi.testFile",
+          "when": "resourceScheme == file && resourceLangId == omi-test",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Omi",
+      "properties": {
+        "omi.executablePath": {
+          "type": "string",
+          "default": "omi",
+          "scope": "machine",
+          "description": "Path to the Omi 2.0.0 executable. The default runs omi from PATH."
+        }
+      }
+    },
     "languages": [
       {
         "id": "omi",

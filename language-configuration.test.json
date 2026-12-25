@@ -20,14 +20,8 @@
     ["{", "}"],
     ["\"", "\""]
   ],
-  "folding": {
-    "markers": {
-      "start": "^\\s*(func|if|for|while|try|catch|final|match|case|suite|test|async\\s+test|skip\\s+test|async\\s+[A-Za-z_][A-Za-z0-9_]*\\s*(?:\\([^)]*\\))?\\s*:)\\b",
-      "end": "^\\s*end\\b"
-    }
-  },
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(func|if|elif|else|try|catch|final|match|case|for|while|suite|test|before|after|before_each|after_each)\\b.*$|^\\s*async\\s+test\\s+.*:\\s*$|^\\s*skip\\s+test\\s+.*:\\s*$|^\\s*async\\s+[A-Za-z_][A-Za-z0-9_]*\\s*(?:\\([^)]*\\))?\\s*:\\s*$",
+    "increaseIndentPattern": "^\\s*(?:(?:if|elif|else|try|catch|final|match|case|for|while)\\b.*$|(?:(?:async\\s+)?func\\b(?![^\\n]*->)).*$|async\\s+[A-Za-z_]\\w*(?:\\s*\\(.*\\)\\s*:|\\s*:?)\\s*(?://.*)?$|(?:suite|(?:(?:async|skip)\\s+)?test|before|after|before_each|after_each)\\b.*$)",
     "decreaseIndentPattern": "^\\s*(end|elif|else|catch|final|case)\\b"
   },
   "wordPattern": "[a-zA-Z_][a-zA-Z0-9_]*"
